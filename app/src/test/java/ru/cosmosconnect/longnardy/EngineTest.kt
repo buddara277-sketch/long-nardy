@@ -85,14 +85,31 @@ class EngineTest {
 
     @Test
     fun blockRule() {
+        // Случай 1: блок на 1-6, чёрные на 12 (впереди блока по ходу движения белых)
+        // Блок НЕ запирает чёрных → легален
         val b = IntArray(24)
         for (i in 1..6) b[i] = 1
         b[0] = 9; b[12] = -15
-        assertTrue(Rules.blockIsLegal(b, WHITE))
+        assertTrue("Блок с соперником впереди должен быть легален", Rules.blockIsLegal(b, WHITE))
+        
+        // Случай 2: блок на 1-6, чёрные на 23 (позади блока, блок их запирает)
+        // Глухой блок → нелегален
         val b2 = IntArray(24)
         for (i in 1..6) b2[i] = 1
         b2[0] = 9; b2[23] = -15
-        assertFalse(Rules.blockIsLegal(b2, WHITE))
+        assertFalse("Глухой блок без соперника впереди должен быть нелегален", Rules.blockIsLegal(b2, WHITE))
+        
+        // Случай 3: блок через границу доски (22,23,0,1,2,3), чёрные на 10 (впереди)
+        val b3 = IntArray(24)
+        for (i in intArrayOf(22,23,0,1,2,3)) b3[i] = 1
+        b3[10] = -15
+        assertTrue("Блок через границу с соперником впереди должен быть легален", Rules.blockIsLegal(b3, WHITE))
+        
+        // Случай 4: блок через границу (22,23,0,1,2,3), чёрные на 20 (позади)
+        val b4 = IntArray(24)
+        for (i in intArrayOf(22,23,0,1,2,3)) b4[i] = 1
+        b4[20] = -15
+        assertFalse("Глухой блок через границу должен быть нелегален", Rules.blockIsLegal(b4, WHITE))
     }
 
     @Test
@@ -111,8 +128,25 @@ class EngineTest {
             val rnd = Random(42)
             val game = Game(level, rnd)
             var guard = 0
-            while (game.winner == null && guard < 10000) {
+            var lastStateHash = 0L
+            var sameStateCount = 0
+            
+            while (game.winner == null && guard < 5000) {
                 guard++
+                
+                // Диагностика зацикливания: хешируем состояние доски
+                val currentStateHash = game.position.board.contentHashCode() * 31L + 
+                                       game.position.turn.toLong() * 17L +
+                                       game.position.off.contentHashCode().toLong()
+                if (currentStateHash == lastStateHash) {
+                    sameStateCount++
+                    assertTrue("Зацикливание на уровне $level, ход $guard: одинаковое состояние $sameStateCount раз подряд", 
+                               sameStateCount < 100)
+                } else {
+                    sameStateCount = 0
+                    lastStateHash = currentStateHash
+                }
+                
                 if (game.position.turn == WHITE) {
                     if (game.phase == Phase.IDLE) game.roll()
                     if (game.mustPass) { game.passTurn(); continue }
@@ -120,11 +154,13 @@ class EngineTest {
                     if (opts.isEmpty()) { game.passTurn(); continue }
                     game.playMove(opts[rnd.nextInt(opts.size)].first())
                 } else game.botTurn()
+                
                 val p = game.position
                 assertEquals(15, p.onBoard(WHITE) + p.off[WHITE])
                 assertEquals(15, p.onBoard(BLACK) + p.off[BLACK])
             }
-            assertTrue("не закончилась: $level", game.winner != null)
+            assertTrue("Партия не закончилась за 5000 ходов на уровне $level (осталось ходов: ${5000-guard})", 
+                       game.winner != null)
             assertEquals(15, game.position.off[game.winner!!])
             assertTrue(game.score == 1 || game.score == 2)
         }
