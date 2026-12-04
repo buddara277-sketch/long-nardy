@@ -107,15 +107,14 @@ class Game(
 
     private fun endTurn(player: Int) {
         position.firstMoveDone[player] = true
+        val next = opponent(player)
         position = Position(
-            position.board, position.off, position.turn,
+            position.board, position.off, next,
             position.headUsed, position.firstMoveDone, veryFirstTurn = false
         )
         position.headUsed[player] = 0
         playedMoves.clear()
         turnStart = null; turnStartDice = null
-        val next = opponent(player)
-        position.turn = next
         dice = null
         remainingDice.clear(); legalOptions = emptyList()
         phase = Phase.IDLE
