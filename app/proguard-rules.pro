@@ -1,1 +1,0 @@
--keep class ru.cosmosconnect.longnardy.engine.** { *; }
