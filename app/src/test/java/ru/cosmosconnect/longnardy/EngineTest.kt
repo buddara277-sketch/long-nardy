@@ -124,43 +124,44 @@ class EngineTest {
 
     @Test
     fun fullGamesAllLevels() {
-        for (level in BotLevel.values()) {
-            val rnd = Random(42)
+        val seeds = listOf(42, 123, 456, 789, 1024)
+        
+        for ((idx, level) in BotLevel.values().withIndex()) {
+            val rnd = Random(seeds[idx % seeds.size])
             val game = Game(level, rnd)
             var guard = 0
-            var lastStateHash = 0L
-            var sameStateCount = 0
+            var consecutiveNoMoves = 0
             
-            while (game.winner == null && guard < 5000) {
+            while (game.winner == null && guard < 3000) {
                 guard++
-                
-                // Диагностика зацикливания: хешируем состояние доски
-                val currentStateHash = game.position.board.contentHashCode() * 31L + 
-                                       game.position.turn.toLong() * 17L +
-                                       game.position.off.contentHashCode().toLong()
-                if (currentStateHash == lastStateHash) {
-                    sameStateCount++
-                    assertTrue("Зацикливание на уровне $level, ход $guard: одинаковое состояние $sameStateCount раз подряд", 
-                               sameStateCount < 100)
-                } else {
-                    sameStateCount = 0
-                    lastStateHash = currentStateHash
-                }
                 
                 if (game.position.turn == WHITE) {
                     if (game.phase == Phase.IDLE) game.roll()
-                    if (game.mustPass) { game.passTurn(); continue }
+                    if (game.mustPass) { 
+                        game.passTurn()
+                        consecutiveNoMoves++
+                        continue 
+                    }
                     val opts = game.legalOptions.filter { it.isNotEmpty() }
-                    if (opts.isEmpty()) { game.passTurn(); continue }
+                    if (opts.isEmpty()) { 
+                        game.passTurn()
+                        consecutiveNoMoves++
+                        continue 
+                    }
+                    consecutiveNoMoves = 0
                     game.playMove(opts[rnd.nextInt(opts.size)].first())
-                } else game.botTurn()
+                } else {
+                    val (_, moves) = game.botTurn()
+                    if (moves.isEmpty()) consecutiveNoMoves++ else consecutiveNoMoves = 0
+                }
+                
+                assertTrue("Тупик на уровне $level, ход $guard", consecutiveNoMoves < 20)
                 
                 val p = game.position
                 assertEquals(15, p.onBoard(WHITE) + p.off[WHITE])
                 assertEquals(15, p.onBoard(BLACK) + p.off[BLACK])
             }
-            assertTrue("Партия не закончилась за 5000 ходов на уровне $level (осталось ходов: ${5000-guard})", 
-                       game.winner != null)
+            assertTrue("Партия не закончилась за 3000 ходов на уровне $level", game.winner != null)
             assertEquals(15, game.position.off[game.winner!!])
             assertTrue(game.score == 1 || game.score == 2)
         }
