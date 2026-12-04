@@ -83,7 +83,12 @@ object Rules {
 
     fun isOpen(pos: Position, player: Int, index: Int): Boolean = pos.count(opponent(player), index) == 0
 
-    /** Запрет глухого блока из 6 подряд, если впереди него нет шашки соперника. */
+    /**
+     * Запрет глухого блока из 6 подряд.
+     * Блок допустим только если хотя бы одна шашка соперника находится
+     * ВПЕРЕДИ блока по ходу движения (т.е. блок её не запирает полностью).
+     * Оба игрока движутся в сторону увеличения индекса (mod 24).
+     */
     fun blockIsLegal(board: IntArray, player: Int): Boolean {
         val opp = opponent(player)
         val oppIdx = ArrayList<Int>(CHECKERS)
@@ -91,7 +96,8 @@ object Rules {
             val c = if (opp == WHITE) maxOf(board[i], 0) else maxOf(-board[i], 0)
             if (c > 0) oppIdx.add(i)
         }
-        if (oppIdx.isEmpty()) return true
+        if (oppIdx.isEmpty()) return true  // нет соперника → блок всегда легален
+        
         var run = 0
         for (k in 0 until 48) {
             val i = k % 24
@@ -99,13 +105,21 @@ object Rules {
             if (!mine) { run = 0; continue }
             run++
             if (run >= 6) {
-                val start = (i - 5 + 24) % 24
-                var behind = false
+                val start = (i - 5 + 24) % 24  // начало блока
+                val end = i                      // конец блока
+                // Проверяем: есть ли хоть одна шашка соперника ВПЕРЕДИ блока?
+                // "Впереди" = в диапазоне (end, start+24) по модулю 24
+                var ahead = false
                 for (oi in oppIdx) {
-                    val d = (start - oi + 24) % 24
-                    if (d in 1..23) { behind = true; break }
+                    val distFromEnd = (oi - end + 24) % 24
+                    val distToStart = (start - end + 24) % 24  // = 24 - 5 = 19 для блока из 6
+                    // Шашка впереди, если она дальше от конца блока, чем начало блока
+                    if (distFromEnd > 0 && distFromEnd < (24 - run + 1)) {
+                        ahead = true
+                        break
+                    }
                 }
-                if (!behind) return false
+                if (!ahead) return false  // никого впереди → глухой блок → нелегален
             }
         }
         return true
