@@ -57,6 +57,7 @@ import ru.cosmosconnect.longnardy.engine.WHITE
 @Composable
 fun GameScreen(vm: GameViewModel) {
     val s by vm.state.collectAsState()
+    val finished = s.winner != null
     var showMenu by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(false) }
@@ -126,7 +127,6 @@ fun GameScreen(vm: GameViewModel) {
 
             Spacer(Modifier.height(8.dp))
 
-            val finished = s.winner != null
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = { if (s.mustPass) vm.pass() else if (finished) vm.newGame() else vm.roll() },
