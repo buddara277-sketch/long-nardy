@@ -1,7 +1,0 @@
-<resources>
-    <style name="Theme.LongNardy" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#FF2A1A10</item>
-        <item name="android:navigationBarColor">#FF2A1A10</item>
-        <item name="android:windowBackground">#FF2A1A10</item>
-    </style>
-</resources>
