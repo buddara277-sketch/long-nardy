@@ -89,6 +89,13 @@ object Rules {
      * ВПЕРЕДИ блока по ходу движения (т.е. блок её не запирает полностью).
      * Оба игрока движутся в сторону увеличения индекса (mod 24).
      */
+    /**
+     * Запрет глухого блока из 6 подряд.
+     * Блок допустим только если хотя бы одна шашка соперника находится
+     * ЗА блоком (позади него по ходу движения), т.е. блок что-то запирает.
+     * Если все шашки соперника уже прошли блок — блок нелегален.
+     * Оба игрока движутся в сторону увеличения индекса (mod 24).
+     */
     fun blockIsLegal(board: IntArray, player: Int): Boolean {
         val opp = opponent(player)
         val oppIdx = ArrayList<Int>(CHECKERS)
@@ -96,7 +103,7 @@ object Rules {
             val c = if (opp == WHITE) maxOf(board[i], 0) else maxOf(-board[i], 0)
             if (c > 0) oppIdx.add(i)
         }
-        if (oppIdx.isEmpty()) return true  // нет соперника → блок всегда легален
+        if (oppIdx.isEmpty()) return true
         
         var run = 0
         for (k in 0 until 48) {
@@ -107,19 +114,18 @@ object Rules {
             if (run >= 6) {
                 val start = (i - 5 + 24) % 24  // начало блока
                 val end = i                      // конец блока
-                // Проверяем: есть ли хоть одна шашка соперника ВПЕРЕДИ блока?
-                // "Впереди" = в диапазоне (end, start+24) по модулю 24
-                var ahead = false
+                // Блок легален, если есть хотя бы одна шашка соперника ПОЗАДИ него
+                // "Позади" = между началом и концом блока (не внутри самого блока)
+                val blockSpan = (end - start + 24) % 24
+                var behind = false
                 for (oi in oppIdx) {
-                    val distFromEnd = (oi - end + 24) % 24
-                    val distToStart = (start - end + 24) % 24  // = 24 - 5 = 19 для блока из 6
-                    // Шашка впереди, если она дальше от конца блока, чем начало блока
-                    if (distFromEnd > 0 && distFromEnd < (24 - run + 1)) {
-                        ahead = true
+                    val distFromStart = (oi - start + 24) % 24
+                    if (distFromStart > 0 && distFromStart < blockSpan) {
+                        behind = true
                         break
                     }
                 }
-                if (!ahead) return false  // никого впереди → глухой блок → нелегален
+                if (!behind) return false
             }
         }
         return true
