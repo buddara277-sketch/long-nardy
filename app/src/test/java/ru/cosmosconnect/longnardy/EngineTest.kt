@@ -84,36 +84,36 @@ class EngineTest {
     }
 
     @Test
-    @Test
-    @Test
     fun blockRule() {
-        // Случай 1: блок [1..6], все чёрные на пункте 0 (уже прошли блок) → нелегален
-        val b1 = IntArray(24)
-        for (i in 1..6) b1[i] = 1
-        b1[0] = -15
-        assertFalse("Блок без соперника впереди должен быть нелегален", Rules.blockIsLegal(b1, WHITE))
-        
-        // Случай 2: блок [1..6], чёрные на 12 (ещё не прошли блок) → легален
-        val b2 = IntArray(24)
-        for (i in 1..6) b2[i] = 1
-        b2[0] = 9; b2[12] = -15
-        assertTrue("Блок с соперником впереди должен быть легален", Rules.blockIsLegal(b2, WHITE))
-        
-        // Случай 3: блок через границу [22,23,0,1,2,3], чёрные на 10 (впереди) → легален
-        val b3 = IntArray(24)
-        for (i in intArrayOf(22,23,0,1,2,3)) b3[i] = 1
-        b3[10] = -15
-        assertTrue("Блок через границу с соперником впереди должен быть легален", Rules.blockIsLegal(b3, WHITE))
-        
-        // Случай 4: блок через границу [22,23,0,1,2,3], все чёрные на 21 (уже прошли) → нелегален
-        val b4 = IntArray(24)
-        for (i in intArrayOf(22,23,0,1,2,3)) b4[i] = 1
-        val b4 = IntArray(24)
-        for (i in intArrayOf(22,23,0,1,2,3)) b4[i] = 1
-        val b4 = IntArray(24)
-        for (i in intArrayOf(22,23,0,1,2,3)) b4[i] = 1
-        b4[21] = -15
-        assertFalse("Глухой блок через границу должен быть нелегален", Rules.blockIsLegal(b4, WHITE))
+        val whiteBlockBehind = IntArray(24)
+        for (i in 1..6) whiteBlockBehind[i] = 1
+        whiteBlockBehind[0] = -15
+        assertFalse(Rules.blockIsLegal(whiteBlockBehind, WHITE))
+
+        val whiteBlockAhead = IntArray(24)
+        for (i in 1..6) whiteBlockAhead[i] = 1
+        whiteBlockAhead[7] = -15
+        assertTrue(Rules.blockIsLegal(whiteBlockAhead, WHITE))
+
+        val whiteWrappedBlockAhead = IntArray(24)
+        for (i in intArrayOf(22, 23, 0, 1, 2, 3)) whiteWrappedBlockAhead[i] = 1
+        whiteWrappedBlockAhead[10] = -15
+        assertTrue(Rules.blockIsLegal(whiteWrappedBlockAhead, WHITE))
+
+        val whiteWrappedBlockBehind = IntArray(24)
+        for (i in intArrayOf(22, 23, 0, 1, 2, 3)) whiteWrappedBlockBehind[i] = 1
+        whiteWrappedBlockBehind[21] = -15
+        assertFalse(Rules.blockIsLegal(whiteWrappedBlockBehind, WHITE))
+
+        val blackBlockBehind = IntArray(24)
+        for (i in 13..18) blackBlockBehind[i] = -1
+        blackBlockBehind[12] = 15
+        assertFalse(Rules.blockIsLegal(blackBlockBehind, BLACK))
+
+        val blackBlockAhead = IntArray(24)
+        for (i in 13..18) blackBlockAhead[i] = -1
+        blackBlockAhead[19] = 15
+        assertTrue(Rules.blockIsLegal(blackBlockAhead, BLACK))
     }
 
     @Test
