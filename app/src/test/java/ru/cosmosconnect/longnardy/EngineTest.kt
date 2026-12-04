@@ -110,6 +110,8 @@ class EngineTest {
         for (i in intArrayOf(22,23,0,1,2,3)) b4[i] = 1
         val b4 = IntArray(24)
         for (i in intArrayOf(22,23,0,1,2,3)) b4[i] = 1
+        val b4 = IntArray(24)
+        for (i in intArrayOf(22,23,0,1,2,3)) b4[i] = 1
         b4[21] = -15
         assertFalse("Глухой блок через границу должен быть нелегален", Rules.blockIsLegal(b4, WHITE))
     }
