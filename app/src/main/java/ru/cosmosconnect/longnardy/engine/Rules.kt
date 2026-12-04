@@ -96,6 +96,13 @@ object Rules {
      * Если все шашки соперника уже прошли блок — блок нелегален.
      * Оба игрока движутся в сторону увеличения индекса (mod 24).
      */
+    /**
+     * Запрет глухого блока из 6 подряд.
+     * Блок допустим только если хотя бы одна шашка соперника находится
+     * ПОЗАДИ блока (т.е. блок её запирает).
+     * Если все шашки соперника уже прошли блок — блок нелегален.
+     * Оба игрока движутся в сторону увеличения индекса (mod 24).
+     */
     fun blockIsLegal(board: IntArray, player: Int): Boolean {
         val opp = opponent(player)
         val oppIdx = ArrayList<Int>(CHECKERS)
@@ -106,26 +113,49 @@ object Rules {
         if (oppIdx.isEmpty()) return true
         
         var run = 0
+        var lastMineIndex = -1
         for (k in 0 until 48) {
             val i = k % 24
             val mine = if (player == WHITE) board[i] > 0 else board[i] < 0
-            if (!mine) { run = 0; continue }
-            run++
-            if (run >= 6) {
-                val start = (i - 5 + 24) % 24  // начало блока
-                val end = i                      // конец блока
-                // Блок легален, если есть хотя бы одна шашка соперника ПОЗАДИ него
-                // "Позади" = между началом и концом блока (не внутри самого блока)
-                val blockSpan = (end - start + 24) % 24
-                var behind = false
-                for (oi in oppIdx) {
-                    val distFromStart = (oi - start + 24) % 24
-                    if (distFromStart > 0 && distFromStart < blockSpan) {
-                        behind = true
-                        break
+            if (mine) {
+                run++
+                lastMineIndex = i
+                // Проверяем ровно когда достигли 6 подряд занятых пунктов
+                if (run == 6) {
+                    val end = lastMineIndex
+                    val start = (end - 5 + 24) % 24
+                    
+                    // Ищем шашку соперника ПОЗАДИ блока:
+                    // диапазон (end, start) по модулю 24
+                    var behind = false
+                    for (oi in oppIdx) {
+                        val distFromEnd = (oi - end + 24) % 24
+                        // Шашка позади, если она дальше от конца блока, 
+                        // чем расстояние от конца до начала блока (которое = 24-5=19 для блока из 6)
+                        // Но проще: шашка позади, если distFromEnd > 0 и distFromEnd < (24 - 6 + 1) = 19
+                        // Нет, ещё проще: шашка позади блока, если она НЕ впереди и НЕ внутри
+                        // Впереди = distFromEnd >= 6 && distFromEnd <= 18 (диапазон после блока до начала)
+                        // Внутри = невозможно (там наши шашки)
+                        // Позади = distFromEnd > 18 (т.е. между концом блока и началом по кругу)
+                        
+                        // Пересчитаем: блок занимает [start..end] включительно = 6 пунктов
+                        // "Позади" = пункты от (end+1) до (start-1) по модулю 24 = 18 пунктов
+                        // Но нам нужно: есть ли шашка в диапазоне (end, start) по ходу движения?
+                        // Расстояние от end до oi по ходу движения:
+                        val distToEndToOi = (oi - end + 24) % 24
+                        // Расстояние от end до start по ходу движения (длина "позади"):
+                        val distToEndToStart = (start - end + 24) % 24  // = 19 для блока из 6
+                        
+                        // Шашка позади блока, если 0 < distToEndToOi < distToEndToStart
+                        if (distToEndToOi > 0 && distToEndToOi < distToEndToStart) {
+                            behind = true
+                            break
+                        }
                     }
+                    if (!behind) return false
                 }
-                if (!behind) return false
+            } else {
+                run = 0
             }
         }
         return true
