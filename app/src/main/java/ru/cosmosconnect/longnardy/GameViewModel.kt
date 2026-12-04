@@ -64,7 +64,13 @@ class GameViewModel : ViewModel() {
     private var showNumbers = true
     private var busy = false
 
-    init { sync() }
+    init {
+        sync()
+        viewModelScope.launch {
+            delay(550)
+            roll()
+        }
+    }
 
     fun setLevel(level: BotLevel) { game.level = level; sync() }
 
@@ -181,7 +187,13 @@ class GameViewModel : ViewModel() {
                 delay(Bot.thinkDelay(game.level) / 2)
             }
             busy = false
-            if (finished) sync(boardOverride = finalPos, diceOverride = dice) else sync()
+            if (finished) {
+                sync(boardOverride = finalPos, diceOverride = dice)
+            } else {
+                sync()
+                delay(350)
+                if (!busy && game.phase == Phase.IDLE && game.position.turn == WHITE) roll()
+            }
         }
     }
 

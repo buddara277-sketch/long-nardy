@@ -76,8 +76,13 @@ class Game(
         if (position.turn != WHITE || phase != Phase.MOVING) return emptyList()
         val res = LinkedHashMap<String, Move>()
         for (seq in legalOptions) {
-            val m = seq.firstOrNull() ?: continue
-            if (m.from == from) res["${m.to}:${m.die}"] = m
+            val first = seq.firstOrNull() ?: continue
+            if (first.from != from) continue
+            res["${first.to}:${first.die}"] = first
+            if (seq.size >= 2 && seq[1].from == first.to) {
+                val combined = Move(first.from, seq[1].to, first.die + seq[1].die)
+                res["${combined.to}:${combined.die}"] = combined
+            }
         }
         return res.values.toList()
     }
@@ -90,11 +95,22 @@ class Game(
 
     fun playMove(m: Move): Boolean {
         if (phase != Phase.MOVING || position.turn != WHITE) return false
-        if (legalOptions.none { it.firstOrNull() == m }) return false
-        position = Rules.apply(position, WHITE, m)
-        playedMoves.add(m)
-        remainingDice.remove(m.die)
-        history.add(describe(WHITE, m))
+        val sequence = legalOptions.firstOrNull { seq ->
+            val first = seq.firstOrNull() ?: return@firstOrNull false
+            if (first == m) return@firstOrNull true
+            seq.size >= 2 &&
+                first.from == m.from &&
+                seq[1].from == first.to &&
+                seq[1].to == m.to &&
+                first.die + seq[1].die == m.die
+        } ?: return false
+        val steps = if (m.die > 6) sequence.take(2) else sequence.take(1)
+        for (step in steps) {
+            position = Rules.apply(position, WHITE, step)
+            playedMoves.add(step)
+            remainingDice.remove(step.die)
+            history.add(describe(WHITE, step))
+        }
         legalOptions = if (remainingDice.isEmpty()) listOf(emptyList())
         else Rules.legalTurns(position, WHITE, remainingDice)
 

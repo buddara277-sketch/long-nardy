@@ -27,8 +27,8 @@ import kotlin.math.abs
 import kotlin.math.min
 
 object BoardLayout {
-    val topRow = intArrayOf(12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)
-    val bottomRow = intArrayOf(11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0)
+    val topRow = intArrayOf(11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0)
+    val bottomRow = intArrayOf(12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)
 
     fun slotOf(index: Int): Pair<Boolean, Int> {
         val t = topRow.indexOf(index)
@@ -127,7 +127,7 @@ fun BoardCanvas(
         geo[0] = g
         drawWood(g)
         drawPoints(g, measurer, showNumbers)
-        drawHighlights(g, selected, movable, targets, lastMove, hintMove)
+        drawHighlights(g, selected, movable, targets, lastMove, hintMove, measurer)
         drawCheckers(g, board, selected, measurer)
         drawTrays(g, offWhite, offBlack, bearOffTarget, measurer)
     }
@@ -202,7 +202,8 @@ private fun DrawScope.drawPoints(g: BoardGeometry, m: TextMeasurer, numbers: Boo
 
 private fun DrawScope.drawHighlights(
     g: BoardGeometry, selected: Int?, movable: Set<Int>,
-    targets: Map<Int, Int>, lastMove: Pair<Int, Int>?, hintMove: Pair<Int, Int>?
+    targets: Map<Int, Int>, lastMove: Pair<Int, Int>?, hintMove: Pair<Int, Int>?,
+    measurer: TextMeasurer
 ) {
     if (lastMove != null) {
         for (idx in listOf(lastMove.first, lastMove.second)) {
@@ -237,6 +238,15 @@ private fun DrawScope.drawHighlights(
         val center = Offset(g.pointCenterX(s.second), cy)
         drawCircle(Highlight.copy(alpha = 0.30f), c * 0.95f, center)
         drawCircle(Highlight, c * 0.95f, center, style = Stroke(width = c * 0.14f))
+        val label = measurer.measure(
+            entry.value.toString(),
+            style = TextStyle(
+                fontSize = with(density) { (c * 0.82f).toSp() },
+                color = Ebony,
+                fontWeight = FontWeight.ExtraBold
+            )
+        )
+        drawText(label, topLeft = Offset(center.x - label.size.width / 2f, center.y - label.size.height / 2f))
     }
     if (hintMove != null) {
         val from = hintMove.first
@@ -259,17 +269,7 @@ private fun DrawScope.drawCheckers(g: BoardGeometry, board: IntArray, selected: 
         for (k in 0 until count) {
             drawChecker(g.checkerCenter(idx, k, count), g.checkerRadius, isWhite, selected == idx && k == 0)
         }
-        if (count > 5) {
-            val c = g.checkerCenter(idx, count - 1, count)
-            val l = m.measure(
-                count.toString(),
-                style = TextStyle(
-                    fontSize = with(density) { (g.checkerRadius * 0.95f).toSp() },
-                    color = if (isWhite) Ebony else Ivory, fontWeight = FontWeight.Bold
-                )
-            )
-            drawText(l, topLeft = Offset(c.x - l.size.width / 2f, c.y - l.size.height / 2f))
-        }
+
     }
 }
 
@@ -316,13 +316,6 @@ private fun DrawScope.drawTrays(
                 CornerRadius(rr * 0.2f)
             )
         }
-        val l = m.measure(
-            off.toString(),
-            style = TextStyle(
-                fontSize = with(density) { (r.width * 0.42f).toSp() },
-                color = Brass, fontWeight = FontWeight.Bold
-            )
-        )
-        drawText(l, topLeft = Offset(r.center.x - l.size.width / 2f, r.bottom - l.size.height - 2f))
+
     }
 }
