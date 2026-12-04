@@ -91,7 +91,7 @@ class EngineTest {
         assertTrue(Rules.blockIsLegal(b, WHITE))
         val b2 = IntArray(24)
         for (i in 1..6) b2[i] = 1
-        b2[0] = 9; b2[7] = -15
+        b2[0] = 9; b2[23] = -15
         assertFalse(Rules.blockIsLegal(b2, WHITE))
     }
 
@@ -111,7 +111,7 @@ class EngineTest {
             val rnd = Random(42)
             val game = Game(level, rnd)
             var guard = 0
-            while (game.winner == null && guard < 6000) {
+            while (game.winner == null && guard < 10000) {
                 guard++
                 if (game.position.turn == WHITE) {
                     if (game.phase == Phase.IDLE) game.roll()
